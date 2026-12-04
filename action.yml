@@ -11,10 +11,22 @@ inputs:
     description: |
       Additional configuration text to append to nix.conf. See https://docs.lix.systems/manual/lix/2.90/command-ref/conf-file.html
       for a description of the config file format.
+  installer_path:
+    description: |
+      Path to an already-downloaded Lix installer binary for the runner's platform.
+
+      When set, the action runs this binary instead of downloading the installer from install.lix.systems,
+      and skips caching the installer.
+  nix_package_url:
+    description: |
+      URL or local path of the Lix binary tarball to install, passed to the installer as `--nix-package-url`.
+
+      When unset, the installer downloads its default tarball from releases.lix.systems.
 runs:
   using: "composite"
   steps:
     - name: Cache installer
+      if: inputs.installer_path == ''
       uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
       with:
         path: /tmp/lix-installer
@@ -26,3 +38,5 @@ runs:
         INPUT_GITHUB_ACCESS_TOKEN: "${{inputs.github_access_token}}"
         GITHUB_TOKEN: "${{github.token}}"
         INPUT_EXTRA_CONFIG: "${{inputs.extra_nix_config}}"
+        INPUT_INSTALLER_PATH: "${{inputs.installer_path}}"
+        INPUT_NIX_PACKAGE_URL: "${{inputs.nix_package_url}}"

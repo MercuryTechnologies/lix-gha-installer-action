@@ -35,6 +35,21 @@ Additional configuration text to append to nix.conf. See https://docs.lix.system
 for a description of the config file format.
 
 
+### `installer_path`
+
+Path to an already-downloaded Lix installer binary for the runner's platform.
+
+When set, the action runs this binary instead of downloading the installer from install.lix.systems,
+and skips caching the installer.
+
+
+### `nix_package_url`
+
+URL or local path of the Lix binary tarball to install, passed to the installer as `--nix-package-url`.
+
+When unset, the installer downloads its default tarball from releases.lix.systems.
+
+
 <!-- ACTION.YML INPUTS END -->
 
 ---
