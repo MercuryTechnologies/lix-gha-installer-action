@@ -164,15 +164,23 @@ fi
 (
 set -x
 
-_installer_bin="$INSTALLER_DOWNLOAD_DIR/lix-installer"
-_etag="$INSTALLER_DOWNLOAD_DIR/etag"
-mkdir -p "$(dirname "$_installer_bin")"
-if ! [ -f "$_etag" ] || ! curl --head -sSf -L --etag-compare "$_etag" "https://install.lix.systems/lix/lix-installer-$(_get_system)"
-then
-	curl -o "$_installer_bin" -sSf -L --etag-save "$_etag" "https://install.lix.systems/lix/lix-installer-$(_get_system)"
-	chmod +x "$_installer_bin"
+if [ -n "${INPUT_INSTALLER_PATH:-}" ]; then
+	_installer_bin="$INPUT_INSTALLER_PATH"
+else
+	_installer_bin="$INSTALLER_DOWNLOAD_DIR/lix-installer"
+	_etag="$INSTALLER_DOWNLOAD_DIR/etag"
+	mkdir -p "$(dirname "$_installer_bin")"
+	if ! [ -f "$_etag" ] || ! curl --head -sSf -L --etag-compare "$_etag" "https://install.lix.systems/lix/lix-installer-$(_get_system)"
+	then
+		curl -o "$_installer_bin" -sSf -L --etag-save "$_etag" "https://install.lix.systems/lix/lix-installer-$(_get_system)"
+		chmod +x "$_installer_bin"
+	fi
 fi
-"$_installer_bin" install --no-confirm
+_install_args=(install --no-confirm)
+if [ -n "${INPUT_NIX_PACKAGE_URL:-}" ]; then
+	_install_args+=(--nix-package-url "$INPUT_NIX_PACKAGE_URL")
+fi
+"$_installer_bin" "${_install_args[@]}"
 
 (
 	< /etc/nix/nix.conf sed -e 's/nixpkgs=flake:nixpkgs/nixpkgs=channel:nixos-unstable/'

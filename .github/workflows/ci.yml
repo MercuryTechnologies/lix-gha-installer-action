@@ -80,3 +80,47 @@ jobs:
           nix --extra-experimental-features nix-command config show | grep lix-gha-installer-extra-config-works
           echo "pp RUBY_DESCRIPTION" | nix-shell -p ruby --run ruby
           )
+
+  local-paths:
+    name: Installing from local installer and tarball paths (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            system: x86_64-linux
+          - os: macos-15
+            system: aarch64-darwin
+    runs-on: ${{ matrix.os }}
+    env:
+      # Deliberately not the installer's default tarball version (2.95.1), so
+      # the version check below proves `nix_package_url` was honoured.
+      LIX_VERSION: "2.95.0"
+      SYSTEM: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pre-download the installer and tarball
+        id: download
+        shell: bash
+        run: |
+          (
+          set -eux -o pipefail
+          dir="$RUNNER_TEMP/lix-local"
+          mkdir -p "$dir"
+          curl -sSfL -o "$dir/lix-installer" "https://install.lix.systems/lix/2.95.1/lix-installer-$SYSTEM"
+          chmod +x "$dir/lix-installer"
+          curl -sSfL -o "$dir/lix.tar.xz" "https://releases.lix.systems/lix/lix-$LIX_VERSION/lix-$LIX_VERSION-$SYSTEM.tar.xz"
+          echo "installer=$dir/lix-installer" >> "$GITHUB_OUTPUT"
+          echo "tarball=$dir/lix.tar.xz" >> "$GITHUB_OUTPUT"
+          )
+      - uses: ./
+        with:
+          installer_path: ${{ steps.download.outputs.installer }}
+          nix_package_url: ${{ steps.download.outputs.tarball }}
+      - name: Checking the requested Lix version was installed
+        shell: bash
+        run: |
+          (
+          set -eux -o pipefail
+          nix --version | tee /dev/stderr | grep -F "$LIX_VERSION"
+          )
